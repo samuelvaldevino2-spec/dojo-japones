@@ -341,6 +341,18 @@ else if(d.tm=="descartar"){if(confirm("Descartar esta sessão sem salvar?"))set(
 else if(confirm("Excluir o tempo salvo em "+d.tm.split("-").reverse().join("/")+"?"))for(const k of Object.keys(DB))if(k.startsWith("m:"+d.tm+":"))set(k,0)},true);
 const antesT=render;
 render=function(){antesT();const n=$("nav");n?.classList.toggle("crono",ativo());if(ativo())n?.insertAdjacentHTML?.("beforeend",`<div class="relogio"><button data-go="study" id="navsw">${hms(corrido())}</button>${botaoPausa()}</div>`)};
+const TEMJP=/[ぁ-ヿ一-龯]/;
+const ruby=(s,r)=>{const p=s.match(/[一-龯々]+|[^一-龯々]+/g)||[];const h=x=>x.replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96));
+const re="^"+p.map(x=>/[一-龯々]/.test(x)?"(.+?)":h(x).replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("")+"$",m=h(r).match(new RegExp(re));if(!m)return" "+s+"["+h(r)+"]";let i=1;return p.map(x=>/[一-龯々]/.test(x)?" "+x+"["+m[i++]+"]":x).join("")};
+const furigana=(t,tk)=>tk.tokenize(t).map(w=>/[一-龯々]/.test(w.surface_form)&&w.reading?ruby(w.surface_form,w.reading):w.surface_form).join("").trim();
+const campo=v=>/[;"\n]/.test(v)?'"'+String(v).replace(/"/g,'""')+'"':v;
+function frase(e){const[jp,...r]=String(e||"").split(" — ");return TEMJP.test(jp)&&!/^Usa o kanji/.test(jp)?[jp.trim(),r.join(" — ").replace(/\s*\[[^\]]*\]\s*$/,"")]:["",""]}
+const linhaAnki=(o,tk)=>{const[jp,pt]=frase(o.e);return[o.f,jp?furigana(jp,tk):"",o.m,pt,jp].map(campo).join(";")};
+async function paraAnki(){const esc_=all().filter(o=>o.t=="w"&&sel.has(o.id)),a=esc_.length?esc_:filtered("w");if(!a.length)return alert("Nenhuma palavra para exportar.");const box=$("fx");box.onclick=null;box.innerHTML=`<div class="p"><p>Gerando furigana… na primeira vez pode demorar.</p></div>`;box.className="on";
+try{await dicionario();file=new File(["#separator:Semicolon\n"+a.map(o=>linhaAnki(o,tok)).join("\n")],"anki-"+today()+".csv",{type:"text/csv"});const sem=a.filter(o=>!frase(o.e)[0]).length;
+box.innerHTML=`<div class="p"><h2>CSV pronto</h2><p>${a.length} palavras${sem?", "+sem+" sem frase de exemplo":""}.</p><div class="row"><button data-dl>Baixar</button><button data-share>Compartilhar</button><button data-fecha>Fechar</button></div></div>`}catch(e){box.innerHTML=`<div class="p"><p>Não consegui gerar. Confira a internet.</p><button data-fecha>Fechar</button></div>`}}
+document.addEventListener("click",e=>{const d=e.target.closest("button")?.dataset;if(!d)return;if("anki"in d)paraAnki();else if("fecha"in d)$("fx").className=""},true);
+const listaAntes=list;list=t=>(t=="w"?`<div class="row"><button data-anki>Exportar CSV para Anki</button></div>`:"")+listaAntes(t);
 build();ready=true;status="";set("o:"+DEV,(DB["o:"+DEV]?.v||0)+1);render();sync();
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync()});
 if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js");
