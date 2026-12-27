@@ -1,4 +1,4 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Dōjō de japonês</title>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#01060e"><link rel="apple-touch-icon" href="icon-192.png"><link rel="icon" href="icon-192.png">
@@ -121,7 +121,7 @@ return`<div class="p"><h2>${editing?"Editar item":"Cadastrar item"}</h2><div cla
 <div class="p"><h2>Limpeza</h2><div class="row"><button data-a="move">Mover palavras que estão em Kanji</button><button data-a="dedupe">Remover repetidos</button><button data-a="reset">Restaurar conteúdo original</button></div></div>`}};
 function list(t){return`<div class="row"><input id="q" type="search" placeholder="Buscar" value="${esc(q)}"><select id="lv"><option value="">Todos os níveis</option>${LV.map(l=>`<option ${l==lv?"selected":""}>${l}</option>`).join("")}</select><select id="st"><option value="">Todos</option><option value="0" ${st=="0"?"selected":""}>Falta aprender</option><option value="1" ${st=="1"?"selected":""}>Já sei</option></select></div><div id="ls">${rows(t)}</div>`}
 function rows(t){const a=all().filter(o=>o.t==t&&(!lv||o.l==lv)&&(st===""||+!!known(o)==st)&&[o.f,o.r,o.m,o.e].join(" ").toLowerCase().includes(q.toLowerCase()));
-return`<p class="mu">${a.length} itens</p>`+a.slice(0,lim).map(o=>`<details class="p it"><summary>${esc(o.f)} ${known(o)?"✓":""} <small class="mu">${esc(o.l)}</small></summary><p class="mu">${esc(o.r)}</p><p>${esc(o.m)}</p><p>${esc(o.e)}</p><div class="row"><button data-k="${esc(o.id)}">${known(o)?"Marcar como falta aprender":"Marcar como já sei"}</button><button data-e="${esc(o.id)}">Editar</button>${custom[o.id]?`<button data-d="${esc(o.id)}">${BASE[o.id]?"Restaurar original":"Excluir"}</button>`:""}</div></details>`).join("")+(a.length>lim?`<button data-a="more">Mostrar mais</button>`:"")}
+return`<p class="mu">${a.length} itens</p>`+a.slice(0,lim).map(o=>`<details class="p it"><summary>${esc(o.f)} ${known(o)?"✓":""} <small class="mu">${esc(o.l)}</small></summary><p class="mu">${esc(o.r)}</p><p>${esc(o.m)}</p><p>${esc(o.e)}</p>${ouvir(o)}<div class="row"><button data-k="${esc(o.id)}">${known(o)?"Marcar como falta aprender":"Marcar como já sei"}</button><button data-e="${esc(o.id)}">Editar</button>${custom[o.id]?`<button data-d="${esc(o.id)}">${BASE[o.id]?"Restaurar original":"Excluir"}</button>`:""}</div></details>`).join("")+(a.length>lim?`<button data-a="more">Mostrar mais</button>`:"")}
 const NAV={home:"Início",dash:"Painel",...T,study:"Estudo",add:"+ Novo",sync:"Sincronizar"};
 function render(){$("nav").innerHTML=Object.entries(NAV).map(([k,n])=>`<button data-go="${k}" aria-pressed="${k==view}">${n}</button>`).join("");$("m").innerHTML=(status?`<p class="mu">${status}</p>`:"")+(T[view]?list(view):V[view]());tick()}
 function tick(){const t=hms(corrido()),n=$("navsw");if(n)n.textContent=t;if(!$("clock"))return;$("clock").textContent=new Date().toLocaleTimeString("pt-BR");$("sw").textContent=t}
@@ -154,7 +154,7 @@ const items=d.a=="one"?[{...mk([$("ff").value,$("fr").value,$("fm").value,$("fe"
 const ok=items.filter(o=>o.f);if(!ok.length){status="Preencha pelo menos o primeiro campo.";return render()}const have=new Set(all().filter(o=>o.id!=editing?.id).map(sig));const fresh=ok.filter(o=>!have.has(sig(o))&&have.add(sig(o)));fresh.forEach(put);limpa(...(d.a=="one"?["ff","fr","fm","fe","ft","fl"]:["bulk"]));editing=null;view=t;q=lv=st="";status=fresh.length+" item(ns) salvo(s), "+(ok.length-fresh.length)+" repetido(s) ignorado(s)."}
 render()});
 document.addEventListener("input",e=>{const i=e.target.id;if(i=="q")q=e.target.value;else if(i=="lv")lv=e.target.value;else if(i=="st")st=e.target.value;else return;$("ls").innerHTML=rows(view)});
-const busy=()=>["add","notes","agenda","exp","trad"].includes(view)||document.activeElement?.id=="q";
+const busy=()=>["add","notes","agenda","exp","trad","erros","cfg"].includes(view)||document.activeElement?.id=="q";
 const PH=["1. Frases base", "2. Partículas", "3. Verbos", "4. Descrever e comparar", "5. Pedir, querer, convidar", "6. Forma て", "7. Ligar orações", "8. Nuances do dia a dia"],CAT={"g～です": 0, "g～だ": 0, "g～ではありません": 0, "g～でした": 0, "gこれ": 0, "gこの": 0, "gここ": 0, "g～か (pergunta)": 0, "g～ね": 0, "g～よ": 0, "g～は": 1, "g～が (sujeito)": 1, "g～を": 1, "g～に (tempo)": 1, "g～に (destino)": 1, "g～に (existência)": 1, "g～に (a quem)": 1, "g～に (frequência)": 1, "g～へ": 1, "g～で (lugar da ação)": 1, "g～で (meio)": 1, "g～と (e)": 1, "g～と (com)": 1, "g～や": 1, "g～か (ou)": 1, "g～も": 1, "g～の": 1, "g～から (de)": 1, "g～まで": 1, "g～ます": 2, "g～ません": 2, "g～ました": 2, "g～ませんでした": 2, "g～ない": 2, "g～た": 2, "g～がある": 2, "g～な (adjetivo)": 3, "g～くない": 3, "g～くて": 3, "g～が好き": 3, "g～が上手": 3, "g～より": 3, "g～の方が～より": 3, "g～と～とどちらが": 3, "g～の中で～が一番": 3, "g～くなる": 3, "g～にする": 3, "g～をください": 4, "g～てください": 4, "g～ないでください": 4, "g～たい": 4, "g～がほしい": 4, "g～ましょう": 4, "g～ましょうか": 4, "g～ませんか": 4, "g～に行く": 4, "g～て": 5, "g～ている": 5, "g～てもいい": 5, "g～てはいけない": 5, "g～てから": 5, "gまだ～ていない": 5, "g～から (porque)": 6, "g～が (mas)": 6, "g～前に": 6, "g～後で": 6, "g～ながら": 6, "g～という": 6, "g～たり～たりする": 6, "g～なければならない": 7, "g～なくてもいい": 7, "g～たことがある": 7, "gもう～た": 7, "g～でしょう": 7, "g～だけ": 7, "gあまり～ない": 7, "g全然～ない": 7, "g何も～ない": 7, "g何か": 7, "g～くらい": 7, "g～ごろ": 7},DIF={"g～です": "F", "g～だ": "F", "g～ではありません": "F", "g～でした": "F", "gこれ": "F", "gこの": "F", "gここ": "F", "g～か (pergunta)": "F", "g～ね": "F", "g～よ": "F", "g～は": "M", "g～が (sujeito)": "M", "g～を": "F", "g～に (tempo)": "F", "g～に (destino)": "F", "g～に (existência)": "M", "g～に (a quem)": "M", "g～に (frequência)": "M", "g～へ": "F", "g～で (lugar da ação)": "M", "g～で (meio)": "F", "g～と (e)": "F", "g～と (com)": "F", "g～や": "F", "g～か (ou)": "F", "g～も": "F", "g～の": "F", "g～から (de)": "F", "g～まで": "F", "g～ます": "F", "g～ません": "F", "g～ました": "F", "g～ませんでした": "F", "g～ない": "M", "g～た": "M", "g～がある": "F", "g～な (adjetivo)": "M", "g～くない": "M", "g～くて": "M", "g～が好き": "F", "g～が上手": "F", "g～より": "M", "g～の方が～より": "M", "g～と～とどちらが": "M", "g～の中で～が一番": "M", "g～くなる": "M", "g～にする": "F", "g～をください": "F", "g～てください": "M", "g～ないでください": "M", "g～たい": "M", "g～がほしい": "F", "g～ましょう": "F", "g～ましょうか": "M", "g～ませんか": "F", "g～に行く": "M", "g～て": "M", "g～ている": "M", "g～てもいい": "M", "g～てはいけない": "M", "g～てから": "M", "gまだ～ていない": "M", "g～から (porque)": "M", "g～が (mas)": "F", "g～前に": "M", "g～後で": "M", "g～ながら": "M", "g～という": "D", "g～たり～たりする": "D", "g～なければならない": "D", "g～なくてもいい": "D", "g～たことがある": "M", "gもう～た": "F", "g～でしょう": "M", "g～だけ": "F", "gあまり～ない": "M", "g全然～ない": "F", "g何も～ない": "M", "g何か": "F", "g～くらい": "F", "g～ごろ": "F"};
 let sel=new Set,grid=true,full=false,open=null,fd="",fu="",mapOpen={0:1},gmap=false,zoom=1,note=null,day=today(),am=0,file=null,msg="";
 Object.assign(NAV,{notes:"Anotações",agenda:"Agenda",exp:"Exportar"});
@@ -176,7 +176,7 @@ ${["k","g"].map(x=>`<div class="p hud"><h2>${T[x]} por nível</h2><div class="ro
 const uso=o=>(o.imp??3)>=5?"a":o.imp>=4?"b":o.imp>=3?"c":"d",dif=o=>DIF[o.id]||o.d||"M";
 const filtered=t=>all().filter(o=>o.t==t&&(!lv||o.l==lv)&&(st===""||+!!known(o)==st)&&(t!="g"||((!fd||dif(o)==fd)&&(!fu||uso(o)==fu)))&&[o.f,o.r,o.m,o.e].join(" ").toLowerCase().includes(q.toLowerCase()));
 const box=o=>`<input type="checkbox" data-s="${esc(o.id)}" ${sel.has(o.id)?"checked":""} aria-label="Selecionar ${esc(o.f)}">`;
-const info=o=>`<p class="mu">${esc(o.r)}</p><p>${esc(o.m)}</p><p>${esc(o.e)}</p><div class="row"><button data-k="${esc(o.id)}">${known(o)?"Marcar como falta aprender":"Marcar como já sei"}</button><button data-e="${esc(o.id)}">Editar</button>${custom[o.id]?`<button data-d="${esc(o.id)}">${BASE[o.id]?"Restaurar original":"Excluir"}</button>`:""}</div>`;
+const info=o=>`<p class="mu">${esc(o.r)}</p><p>${esc(o.m)}</p><p>${esc(o.e)}</p>${ouvir(o)}<div class="row"><button data-k="${esc(o.id)}">${known(o)?"Marcar como falta aprender":"Marcar como já sei"}</button><button data-e="${esc(o.id)}">Editar</button>${custom[o.id]?`<button data-d="${esc(o.id)}">${BASE[o.id]?"Restaurar original":"Excluir"}</button>`:""}</div>`;
 function tree(a){const gs={};for(const o of a){const c=CAT[o.id]??8;(gs[c]??=[]).push(o)}let y=10,out="",lines="";const br=Object.keys(gs).map(c=>{const l=mapOpen[c]?gs[c]:[],h=Math.max(52,l.length*38),r={c,l,y,m:y+h/2,n:gs[c].length};y+=h+10;return r});
 const H=Math.max(y,120),curve=(a,b,c,d)=>`<path d="M${a} ${b}C${(a+c)/2} ${b} ${(a+c)/2} ${d} ${c} ${d}"/>`,node=(x,y,w,attr,t,cls="")=>`<button class="nd ${cls}" ${attr} style="left:${x}px;top:${y}px;width:${w}px">${t}</button>`;
 for(const b of br){lines+=curve(80,H/2,120,b.m);out+=node(120,b.m-18,210,`data-b="${b.c}"`,`${esc(PH[b.c]||"Meus itens")} (${b.n})`);b.l.forEach((o,i)=>{const ly=b.y+i*38;lines+=curve(330,b.m,370,ly+18);out+=node(370,ly,230,`data-o="${esc(o.id)}"`,(known(o)?"✓ ":"")+esc(o.f),dif(o))})}
@@ -353,6 +353,65 @@ try{await dicionario();file=new File(["#separator:Semicolon\n"+a.map(o=>linhaAnk
 box.innerHTML=`<div class="p"><h2>CSV pronto</h2><p>${a.length} palavras${sem?", "+sem+" sem frase de exemplo":""}.</p><div class="row"><button data-dl>Baixar</button><button data-share>Compartilhar</button><button data-fecha>Fechar</button></div></div>`}catch(e){box.innerHTML=`<div class="p"><p>Não consegui gerar. Confira a internet.</p><button data-fecha>Fechar</button></div>`}}
 document.addEventListener("click",e=>{const d=e.target.closest("button")?.dataset;if(!d)return;if("anki"in d)paraAnki();else if("fecha"in d)$("fx").className=""},true);
 const listaAntes=list;list=t=>(t=="w"?`<div class="row"><button data-anki>Exportar CSV para Anki</button></div>`:"")+listaAntes(t);
+/* contadores */
+T.c="Contadores";NAV.c="Contadores";
+`つ|hitotsu, futatsu|ひとつ・ふたつ・みっつ・よっつ・いつつ・むっつ・ななつ・やっつ・ここのつ・とお|coisas em geral|りんごを三つください。|Três maçãs, por favor.
+人|nin|ひとり・ふたり・さんにん・よにん|pessoas|学生が四人います。|Há quatro estudantes.
+本|hon|いっぽん・にほん・さんぼん・ろっぽん・はっぽん・じゅっぽん|objetos longos|ペンが二本あります。|Há duas canetas.
+枚|mai|いちまい・にまい・さんまい|objetos finos e planos|切手を五枚買いました。|Comprei cinco selos.
+匹|hiki|いっぴき・にひき・さんびき・ろっぴき・はっぴき|animais pequenos|猫が三匹います。|Há três gatos.
+頭|tō|いっとう・にとう・はっとう|animais grandes|馬が二頭います。|Há dois cavalos.
+羽|wa|いちわ・にわ・さんわ|aves e coelhos|鳥が一羽います。|Há um pássaro.
+冊|satsu|いっさつ・にさつ・はっさつ|livros e cadernos|本を三冊読みました。|Li três livros.
+台|dai|いちだい・にだい|máquinas e veículos|車が一台あります。|Há um carro.
+個|ko|いっこ・にこ・ろっこ・はっこ・じゅっこ|objetos pequenos|卵を六個使います。|Uso seis ovos.
+杯|hai|いっぱい・にはい・さんばい・ろっぱい・はっぱい|copos e tigelas|お茶を一杯飲みます。|Bebo uma xícara de chá.
+回|kai|いっかい・にかい・ろっかい・はっかい|vezes|一日に二回磨きます。|Escovo duas vezes por dia.
+階|kai|いっかい・にかい・さんがい・ろっかい|andares|店は三階です。|A loja fica no terceiro andar.
+歳|sai|いっさい・はっさい・はたち（20）|idade|私は十九歳です。|Tenho 19 anos.
+番|ban|いちばん・にばん|números de ordem|三番のバスに乗ります。|Pego o ônibus número 3.
+時|ji|よじ・しちじ・くじ|horas|九時に始まります。|Começa às 9.
+分|fun / pun|いっぷん・にふん・さんぷん・よんぷん・ろっぷん・はっぷん・じゅっぷん|minutos|十分待ちました。|Esperei dez minutos.
+日|nichi / ka|ついたち・ふつか・みっか・よっか・いつか・むいか・なのか・ようか・ここのか・とおか・はつか|dias do mês|四月二日に来ます。|Venho no dia 2 de abril.
+円|en|よえん・ひゃくえん・せんえん|ienes|これは百円です。|Isto custa 100 ienes.
+度|do|いちど・にど|vezes e graus|今日は三十度です。|Hoje faz 30 graus.
+足|soku|いっそく・にそく・さんぞく|pares de calçados e meias|靴を一足買いました。|Comprei um par de sapatos.
+着|chaku|いっちゃく・にちゃく|peças de roupa|着物を一着持っています。|Tenho um kimono.
+軒|ken|いっけん・にけん・さんげん|casas e lojas|本屋が二軒あります。|Há duas livrarias.`.split("\n").forEach(l=>{const[f,ro,r,m,jp,pt]=l.split("|");BASE["c"+f]={id:"c"+f,t:"c",l:"N5",f:"〜"+f,r:ro+": "+r,m:"Contador de "+m,e:jp+" — "+pt,k:0,imp:4}});
+/* voz */
+let som_=null;
+const japones=o=>[o.f.replace(/[(（][^)）]*[)）]/g,"").replace(/[〜～]/g," ").trim(),String(o.e||"").split(/ — | → | \(|:/)[0]];
+function aparelho(t){if(!window.speechSynthesis)return alert("Este navegador não tem voz disponível.");speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="ja-JP";u.rate=.9;const v=speechSynthesis.getVoices().find(v=>v.lang.startsWith("ja"));if(v)u.voice=v;speechSynthesis.speak(u)}
+function fala(t){t=t.slice(0,190);if(!t)return;music(false);const volta=()=>music(true);if(pref("voz","google")!="google"){aparelho(t);return setTimeout(volta,4000)}som_?.pause();som_=new Audio("https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=ja&q="+encodeURIComponent(t));som_.onended=volta;som_.play().catch(()=>{aparelho(t);setTimeout(volta,4000)})}
+const ouvir=o=>{const[p,f]=japones(o);return`<div class="row"><button data-say="${esc(p)}">🔊 Ouvir</button>${/[ぁ-ヿ一-龯]/.test(f)?`<button data-say="${esc(f)}">🔊 Frase</button>`:""}</div>`};
+/* revisão do dia */
+let rodada=[],ri=0,virada=false,rtipo="w",certos=0;
+NAV.rev="Revisão";NAV.erros="Diário de erros";
+const ficha=o=>DB["s:"+o.id]?.v||{caixa:0,quando:""};
+function sorteia(t){rtipo=t;const h=today(),peso=o=>{const s=ficha(o);return(!s.quando?1:s.quando<=h?(s.caixa==0?0:2):3+s.caixa)+Math.random()*.9};rodada=all().filter(o=>o.t==t).map(o=>[peso(o),o]).sort((a,b)=>a[0]-b[0]).slice(0,10).map(x=>x[1].id);ri=0;virada=false;certos=0}
+function responde(ok){const id=rodada[ri],s=DB["s:"+id]?.v||{caixa:0},c=ok?Math.min(5,s.caixa+1):0,d=new Date;d.setDate(d.getDate()+[0,1,3,7,14,30][c]);set("s:"+id,{caixa:c,quando:iso(d),ultima:today()});if(ok)certos++;ri++;virada=false}
+V.rev=()=>{const tipos=`<div class="row">${Object.entries(T).map(([k,n])=>`<button data-sort="${k}" aria-pressed="${rtipo==k&&rodada.length>0}">${n}</button>`).join("")}</div>`;const o=all().find(x=>x.id==rodada[ri]);
+return`<div class="p"><h2>Revisão: sorteie 10</h2>${tipos}</div>${!rodada.length?"":o?`<div class="p raw" style="text-align:center"><p class="mu">${ri+1} de ${rodada.length}</p><p style="font-size:44px">${esc(o.f)}</p>${virada?`<p>${esc(o.r)}</p><p>${esc(o.m)}</p><p>${esc(o.e)}</p>${ouvir(o)}<div class="row" style="justify-content:center"><button data-resp="0">Errei</button><button data-resp="1">Lembrei</button></div>`:`<button data-virar>Mostrar resposta</button>`}</div>`:`<div class="p"><h2>Rodada concluída</h2><p>Você lembrou ${certos} de ${rodada.length}. Os errados voltam primeiro.</p></div>`}`};
+/* meta diária */
+const meta=()=>DB.meta?.v||{min:20,itens:5};
+const feitos=()=>Object.entries(DB).filter(([k,x])=>(k.startsWith("s:")&&x.v?.ultima==today())||(k.startsWith("k:")&&x.v==1&&iso(new Date(x.t))==today())).length;
+const painelMeta=()=>{const g=meta(),m=S.days[today()]?.m||0,n=feitos();return`<div class="p hud"><h2>Meta de hoje</h2><div class="rings">${ring(m/g.min*100,`${Math.round(m)} de ${g.min} min`,m>=g.min?"#45e0a8":"#63e6ff")}${ring(n/g.itens*100,`${n} de ${g.itens} itens`,n>=g.itens?"#45e0a8":"#63e6ff")}</div></div>`};
+const dashAntes=V.dash;V.dash=()=>painelMeta()+dashAntes();
+/* diário de erros */
+V.erros=()=>`<div class="p"><h2>Novo erro</h2>${[["er","Frase errada"],["ec","Correção"],["em","Motivo"]].map(([i,l])=>`<input id="${i}" placeholder="${l}" style="width:100%;margin-bottom:6px">`).join("")}<button data-errosalva>Salvar erro</button></div>${items("e:").sort((a,b)=>b.date-a.date).map(x=>`<div class="p raw"><p><s>${esc(x.errada)}</s></p><p><b>${esc(x.certa)}</b></p><p class="mu">${esc(x.motivo)} · ${new Date(x.date).toLocaleDateString("pt-BR")}</p><button data-del="${x.key}">Excluir</button></div>`).join("")}`;
+CAMPOS.push("er","ec","em");
+/* backup */
+async function backup(){const anexos={};for(const n of items("n:"))for(const f of n.files||[])try{anexos[f.id]=await le(f.id)}catch(e){}file=new File([JSON.stringify({app:"dojo",DB,anexos})],"dojo-backup-"+today()+".json",{type:"application/json"});msg="Backup pronto: "+file.name;render()}
+async function restaura(f){try{const b=JSON.parse(await f.text());if(b.app!="dojo")throw 1;if(!confirm("Restaurar este backup? Os itens dele substituem os atuais. O que não está nele é mantido."))return;for(const[id,url]of Object.entries(b.anexos||{}))await guarda(id,url);for(const[k,x]of Object.entries(b.DB))set(k,x.v);alert("Backup restaurado.");render()}catch(e){alert("Este arquivo não é um backup válido do Dōjō.")}}
+const expAntes=V.exp;V.exp=()=>expAntes()+`<div class="p"><h2>Backup completo</h2><button data-backup>Gerar backup</button><p>Restaurar de um arquivo<br><input type="file" id="bk" accept=".json,application/json"></p></div>`;
+document.addEventListener("change",e=>{if(e.target.id=="bk"&&e.target.files[0])restaura(e.target.files[0])});
+const cfgAntes=V.cfg;V.cfg=()=>cfgAntes()+`<div class="p"><h2>Voz</h2><div class="row">${[["google","Google"],["aparelho","Voz do aparelho"]].map(([k,n])=>`<button data-voz="${k}" aria-pressed="${pref("voz","google")==k}">${n}</button>`).join("")}</div></div><div class="p"><h2>Meta diária</h2><div class="row">Minutos <input id="mmin" type="number" min="1" value="${meta().min}" style="width:90px"> Itens <input id="mit" type="number" min="1" value="${meta().itens}" style="width:90px"><button data-meta>Salvar meta</button></div></div>`;
+const listaN=list;list=t=>`<div class="row"><button data-go="rev" data-sort="${t}">🎲 Sortear 10</button></div>`+listaN(t);
+Object.assign(CENA,{c:["lanterna","leque","onda"],rev:["katana","torii","sakura"],erros:["kabuto","fuji","raposa"]});
+document.addEventListener("click",e=>{const d=e.target.closest("button")?.dataset;if(!d)return;
+if(d.say)fala(d.say);else if(d.sort){sorteia(d.sort)}else if("virar"in d)virada=true;else if(d.resp&&ready)responde(d.resp=="1");else if(d.voz)keep("voz",d.voz);
+else if("meta"in d)set("meta",{min:Math.max(1,+$("mmin").value||20),itens:Math.max(1,+$("mit").value||5)});else if("backup"in d)backup();
+else if("errosalva"in d&&ready){const errada=$("er").value.trim(),certa=$("ec").value.trim(),motivo=$("em").value.trim();if(errada||certa){limpa("er","ec","em");set("e:"+uid(),{errada,certa,motivo,date:Date.now()});$("er").value=$("ec").value=$("em").value=""}}},true);
 build();ready=true;status="";set("o:"+DEV,(DB["o:"+DEV]?.v||0)+1);render();sync();
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync()});
 if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js");
