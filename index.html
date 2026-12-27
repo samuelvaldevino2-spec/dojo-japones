@@ -49,7 +49,7 @@ nav{position:relative;z-index:6;align-items:center;overflow:visible;box-shadow:n
 input[type=checkbox]{appearance:none;-webkit-appearance:none;width:14px;height:14px;padding:0;flex:none;border-radius:50%;border:1px solid var(--cy);background:transparent;cursor:pointer}input[type=checkbox]:checked{background:var(--cy)}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;border:1px solid var(--tx)}
 [stroke="#63e6ff"]{stroke:var(--cy)}[fill="#63e6ff"]{fill:var(--cy)}[fill="#63e6ff44"],[fill="#63e6ff33"]{fill:var(--cy);fill-opacity:.22}[stroke="#1d8fd6"],[stroke="#123252"]{stroke:var(--ln)}[fill="#dff6ff"]{fill:var(--tx)}
-.ring text{fill:var(--tx)}main .p{cursor:default}
+.ring text{fill:var(--tx)}.tracos{width:min(80vw,45vh);display:block;margin:auto;fill:none;stroke-linecap:round;stroke-linejoin:round}.tracos .guia{stroke:var(--ln);stroke-width:.3;stroke-dasharray:3}.tracos .sombra{stroke:var(--ln);stroke-width:3;opacity:.3}.tracos .traco{stroke:var(--cy);stroke-width:3;stroke-dasharray:1;stroke-dashoffset:1;animation:desenha .6s linear forwards}.tracos text{fill:var(--tx);stroke:none;font-size:6px}@keyframes desenha{to{stroke-dashoffset:0}}main .p{cursor:default}
 #fx{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;pointer-events:none}#fx.on{display:flex;animation:flash .5s}
 #fx>*{width:min(92vw,760px);max-height:86vh;overflow:hidden;margin:0;clip-path:none;border:2px solid var(--cy);box-shadow:0 0 40px var(--cy),0 0 120px var(--ln);font-size:15px;animation:boot .45s}#fx svg{max-width:100%!important}
 @keyframes boot{from{transform:scale(.6);filter:brightness(3)}}@keyframes flash{from{background:color-mix(in srgb,var(--cy) 35%,transparent)}}
@@ -172,7 +172,7 @@ const go=(v,i,l)=>`<button data-go="${v}"><span class="fl">${i}</span> ${l}</but
 return`<div class="p hud"><h2>Avaliação: <span style="color:${g.c}">${g.name}</span></h2><div class="rings">${ring(g.v,"Desempenho",g.c)}${ring(s.p,"Constância",s.c)}${ring(g.min,"Tempo (meta 1h/dia)")}${ring(g.p,"Rumo ao "+level().goal)}</div><p class="mu">Nota: 50% constância, 30% tempo e 20% progresso. 70 ou mais é Estudioso; 40 a 69, Precisa melhorar.</p></div>
 <div class="g">${card(hm(mins()),"tempo total")}${card(s.y+"/"+s.n,"dias estudados",s.c)}${card(S.meta.opens,"aberturas")}${card(items("n:").length,"notas")}${card(t.done,"tarefas completas","#45e0a8")}${card(t.pend,"pendentes")}${card(t.hoje,"pendentes para hoje","#ffcb5c")}${card(t.lost,"perdidas","#ff6f91")}</div>
 <div class="g wide"><div class="p hud"><h2>Radar JLPT</h2>${radar([["Kanji",k],["Gramática",gr],["Kana",h],["Palavras",w],["Constância",s.p]])}</div><div class="p hud"><h2>Fluxo de estudo (14 dias)</h2>${area()}</div></div>
-${["k","g"].map(x=>`<div class="p hud"><h2>${T[x]} por nível</h2><div class="row">${["",...LV].map(l=>`<button data-rk="${x+l}" aria-pressed="${rk[x]==l}">${l||"Todos"}</button>`).join("")}</div><div class="rings">${LV.map((l,i)=>!rk[x]||rk[x]==l?ring(count(x,l)/TOT[x][i]*100,`${l}: ${count(x,l)}/${TOT[x][i]}`):"").join("")}</div></div>`).join("")}<div class="p">${bar("Palavras",count("w"),WORDS)}</div>`};
+${["k","g","w"].map(x=>`<div class="p hud"><h2>${T[x]} por nível <small class="mu">${pct(x)} do total</small></h2><div class="row">${["",...LV].map(l=>`<button data-rk="${x+l}" aria-pressed="${rk[x]==l}">${l||"Todos"}</button>`).join("")}</div><div class="rings">${LV.map((l,i)=>!rk[x]||rk[x]==l?ring(count(x,l)/TOT[x][i]*100,`${l}: ${count(x,l)}/${TOT[x][i]}`):"").join("")}</div></div>`).join("")}`};
 const uso=o=>(o.imp??3)>=5?"a":o.imp>=4?"b":o.imp>=3?"c":"d",dif=o=>DIF[o.id]||o.d||"M";
 const filtered=t=>all().filter(o=>o.t==t&&(!lv||o.l==lv)&&(st===""||+!!known(o)==st)&&(t!="g"||((!fd||dif(o)==fd)&&(!fu||uso(o)==fu)))&&[o.f,o.r,o.m,o.e].join(" ").toLowerCase().includes(q.toLowerCase()));
 const box=o=>`<input type="checkbox" data-s="${esc(o.id)}" ${sel.has(o.id)?"checked":""} aria-label="Selecionar ${esc(o.f)}">`;
@@ -388,10 +388,10 @@ const ouvir=o=>{const[p,f]=japones(o);return`<div class="row"><button data-say="
 let rodada=[],ri=0,virada=false,rtipo="w",certos=0;
 NAV.rev="Revisão";NAV.erros="Diário de erros";
 const ficha=o=>DB["s:"+o.id]?.v||{caixa:0,quando:""};
-function sorteia(t){rtipo=t;const h=today(),peso=o=>{const s=ficha(o);return(!s.quando?1:s.quando<=h?(s.caixa==0?0:2):3+s.caixa)+Math.random()*.9};rodada=all().filter(o=>o.t==t).map(o=>[peso(o),o]).sort((a,b)=>a[0]-b[0]).slice(0,10).map(x=>x[1].id);ri=0;virada=false;certos=0}
+function sorteia(t){rtipo=t;const h=today(),peso=o=>{const s=ficha(o);return(!s.quando?1:s.quando<=h?(s.caixa==0?0:2):3+s.caixa)+Math.random()*.9};rodada=all().filter(o=>o.t==t&&known(o)).map(o=>[peso(o),o]).sort((a,b)=>a[0]-b[0]).slice(0,10).map(x=>x[1].id);ri=0;virada=false;certos=0}
 function responde(ok){const id=rodada[ri],s=DB["s:"+id]?.v||{caixa:0},c=ok?Math.min(5,s.caixa+1):0,d=new Date;d.setDate(d.getDate()+[0,1,3,7,14,30][c]);set("s:"+id,{caixa:c,quando:iso(d),ultima:today()});if(ok)certos++;ri++;virada=false}
 V.rev=()=>{const tipos=`<div class="row">${Object.entries(T).map(([k,n])=>`<button data-sort="${k}" aria-pressed="${rtipo==k&&rodada.length>0}">${n}</button>`).join("")}</div>`;const o=all().find(x=>x.id==rodada[ri]);
-return`<div class="p"><h2>Revisão: sorteie 10</h2>${tipos}</div>${!rodada.length?"":o?`<div class="p raw" style="text-align:center"><p class="mu">${ri+1} de ${rodada.length}</p><p style="font-size:44px">${esc(o.f)}</p>${virada?`<p>${esc(o.r)}</p><p>${esc(o.m)}</p><p>${esc(o.e)}</p>${ouvir(o)}<div class="row" style="justify-content:center"><button data-resp="0">Errei</button><button data-resp="1">Lembrei</button></div>`:`<button data-virar>Mostrar resposta</button>`}</div>`:`<div class="p"><h2>Rodada concluída</h2><p>Você lembrou ${certos} de ${rodada.length}. Os errados voltam primeiro.</p></div>`}`};
+return`<div class="p"><h2>Revisão: sorteie 10</h2>${tipos}</div>${!rodada.length?`<div class="p"><p>O sorteio usa só o que está marcado como “já sei”. Se uma categoria não sortear nada, marque itens nela primeiro.</p></div>`:o?`<div class="p raw" style="text-align:center"><p class="mu">${ri+1} de ${rodada.length}</p><p style="font-size:44px">${esc(o.f)}</p>${virada?`<p>${esc(o.r)}</p><p>${esc(o.m)}</p><p>${esc(o.e)}</p>${ouvir(o)}<div class="row" style="justify-content:center"><button data-resp="0">Errei</button><button data-resp="1">Lembrei</button></div>`:`<button data-virar>Mostrar resposta</button>`}</div>`:`<div class="p"><h2>Rodada concluída</h2><p>Você lembrou ${certos} de ${rodada.length}. Os errados voltam primeiro.</p></div>`}`};
 /* meta diária */
 const meta=()=>DB.meta?.v||{min:20,itens:5};
 const feitos=()=>Object.entries(DB).filter(([k,x])=>(k.startsWith("s:")&&x.v?.ultima==today())||(k.startsWith("k:")&&x.v==1&&iso(new Date(x.t))==today())).length;
@@ -412,6 +412,27 @@ document.addEventListener("click",e=>{const d=e.target.closest("button")?.datase
 if(d.say)fala(d.say);else if(d.sort){sorteia(d.sort)}else if("virar"in d)virada=true;else if(d.resp&&ready)responde(d.resp=="1");else if(d.voz)keep("voz",d.voz);
 else if("meta"in d)set("meta",{min:Math.max(1,+$("mmin").value||20),itens:Math.max(1,+$("mit").value||5)});else if("backup"in d)backup();
 else if("errosalva"in d&&ready){const errada=$("er").value.trim(),certa=$("ec").value.trim(),motivo=$("em").value.trim();if(errada||certa){limpa("er","ec","em");set("e:"+uid(),{errada,certa,motivo,date:Date.now()});$("er").value=$("ec").value=$("em").value=""}}},true);
+/* ordem dos traços (KanjiVG) */
+let tr=null,passoT=0,numeros=true;
+async function tracos(ch){const cod=ch.codePointAt(0).toString(16).padStart(5,"0");tr={ch,msg:"Carregando…"};render();
+try{const r=await fetch("https://raw.githubusercontent.com/KanjiVG/kanjivg/master/kanji/"+cod+".svg");if(!r.ok)throw 1;const s=await r.text();
+tr={ch,d:[...s.matchAll(/<path[^>]*\sd="([^"]+)"/g)].map(m=>m[1]),n:[...s.matchAll(/<text transform="matrix\(1 0 0 1 ([\d.]+) ([\d.]+)\)">(\d+)<\/text>/g)].map(m=>m.slice(1))};passoT=tr.d.length;tr.anima=true}
+catch(e){tr={ch,msg:"Não achei os traços deste caractere. Verifique a internet."}}render()}
+function quadro(ch){if(!tr||tr.ch!=ch)return`<p><button data-tracos="${esc(ch)}">Ordem dos traços</button></p>`;if(!tr.d)return`<p>${tr.msg}</p>`;
+return`<svg class="tracos" viewBox="0 0 109 109"><path class="guia" d="M54.5 0V109M0 54.5H109"/>${tr.d.map(d=>`<path class="sombra" d="${esc(d)}"/>`).join("")}${tr.d.slice(0,passoT).map((d,i)=>`<path class="traco" pathLength="1" d="${esc(d)}" style="${tr.anima?`animation-delay:${i*.7}s`:"animation:none;stroke-dashoffset:0"}"/>`).join("")}${numeros?tr.n.slice(0,passoT).map(([x,y,n])=>`<text x="${x}" y="${y}">${n}</text>`).join(""):""}</svg><p class="mu">Traço ${passoT} de ${tr.d.length}</p><div class="row" style="justify-content:center"><button data-tp="rep">Repetir</button><button data-tp="ant">◀ Traço</button><button data-tp="prox">Traço ▶</button><button data-tp="num">Números</button></div><p class="mu" style="font-size:9px">Traços: KanjiVG, de Ulrich Apel, licença CC BY-SA 3.0</p>`}
+const gigAntes=giant;giant=o=>gigAntes(o).replace(/(<div class="ch">[\s\S]*?<\/div>)/,(m)=>[...o.f].length==1?m+quadro(o.f):m);
+/* percentuais e níveis de palavras */
+TOT.w=WT;rk.w="";
+const pct=x=>(LV.reduce((a,l)=>a+count(x,l),0)/TOT[x].reduce((a,b)=>a+b,0)*100).toFixed(1).replace(".",",")+"%";
+/* tempo por período */
+let per="7",de=today(),ate=today();
+function painelTempo(){const h=new Date,ini=n=>{const d=new Date;d.setDate(d.getDate()-n+1);return iso(d)};const[a,b]=per=="p"?[de,ate]:[ini(+per),iso(h)];const v=Object.entries(S.days).filter(([k,d])=>k>=a&&k<=b&&d.m>0).sort(),tot=v.reduce((s,[,d])=>s+d.m,0),max=Math.max(1,...v.map(([,d])=>d.m));
+return`<div class="p"><h2>Tempo de estudo</h2><div class="row">${[["1","Hoje"],["7","Última semana"],["30","Último mês"],["365","Último ano"],["p","Dia ou período"]].map(([k,n])=>`<button data-per="${k}" aria-pressed="${per==k}">${n}</button>`).join("")}</div>${per=="p"?`<div class="row">De <input type="date" id="pde" value="${de}"> até <input type="date" id="pate" value="${ate}"></div>`:""}<div class="big">${hm(tot)}</div><p class="mu">${v.length} dia(s) com tempo marcado</p>${v.slice(-31).map(([k,d])=>`<div class="row" style="margin:0"><small>${k.split("-").reverse().join("/")} · ${hm(d.m)}</small></div><div class="bar"><i style="width:${d.m/max*100}%"></i></div>`).join("")}</div>`}
+const dashT=V.dash;V.dash=()=>dashT()+painelTempo();
+document.addEventListener("change",e=>{if(e.target.id=="pde")de=e.target.value||de;else if(e.target.id=="pate")ate=e.target.value||ate;else return;if(de>ate)[de,ate]=[ate,de];render()});
+document.addEventListener("click",e=>{const d=e.target.closest("button")?.dataset;if(!d)return;
+if(d.tracos)tracos(d.tracos);else if(d.tp){if(d.tp=="rep"){passoT=tr.d.length;tr.anima=true}else if(d.tp=="num"){numeros=!numeros;tr.anima=false}else{tr.anima=false;passoT=Math.max(0,Math.min(tr.d.length,passoT+(d.tp=="prox"?1:-1)))}}else if(d.per)per=d.per},true);
+CAMPOS.length;
 build();ready=true;status="";set("o:"+DEV,(DB["o:"+DEV]?.v||0)+1);render();sync();
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync()});
 if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js");
