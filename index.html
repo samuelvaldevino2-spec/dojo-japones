@@ -26,7 +26,7 @@ main{max-width:900px;margin:auto;padding:16px;position:relative}
 #holo{position:fixed;inset:0;pointer-events:none;opacity:.17;fill:none;stroke:var(--cy);stroke-width:1.2;width:100%;height:100%}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}}
 body.home nav{display:none}body.home main{min-height:95vh;display:flex;flex-direction:column;justify-content:center;align-items:center}
-body.full main{max-width:none}.exit{position:fixed;right:10px;bottom:10px;z-index:9}
+.exit{position:fixed;right:10px;bottom:10px;z-index:9}
 .hud{clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px);border-color:var(--cy)}
 .rings{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;text-align:center}.ring svg{width:100px;display:block;margin:auto}.ring circle{fill:none;stroke-width:3}.ring .o{stroke:var(--ln);stroke-width:1;stroke-dasharray:3 4}.ring text{fill:var(--tx);font-size:8px;text-anchor:middle}
 .g.wide{grid-template-columns:repeat(auto-fit,minmax(280px,1fr));margin-top:12px}
@@ -58,6 +58,7 @@ body.home nav{display:flex}body.home nav>button,body.home nav>span{visibility:hi
 #bg{position:fixed;inset:0;pointer-events:none;z-index:0}main{position:relative;z-index:1}
 body.grade{background-image:linear-gradient(var(--ln) 1px,transparent 1px),linear-gradient(90deg,var(--ln) 1px,transparent 1px);background-size:100% 34px,34px 100%;background-blend-mode:normal}
 #fx.on{pointer-events:auto;cursor:pointer;background:color-mix(in srgb,var(--bg) 85%,transparent);animation:none}#fx.on>*{overflow:auto;animation:boot .45s,glow 2s ease-in-out infinite alternate}@keyframes glow{to{box-shadow:0 0 70px var(--cy),0 0 160px var(--ln)}}
+main,body.full main{width:100%;max-width:900px;margin-left:auto;margin-right:auto}
 </style></head><body>
 <svg id="holo" viewBox="0 0 400 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
 <g transform="translate(15,90)"><path d="M0 12Q55 28 110 12M5 26H105M22 20V110M88 20V110M55 24V42M10 42H100"/><text x="35" y="126" fill="#63e6ff" stroke="none" font-size="11">鳥居</text></g>
@@ -190,7 +191,7 @@ V.exp=()=>`<div class="p"><h2>Exportar progresso</h2><div class="row"><select id
 function sheets(w){const s=stats(),g=grade(),t=tk(),out={};const want=x=>w==x||w=="all";
 if(want("dash"))out.Painel=[["Indicador","Valor"],["Data",today()],["Nível",level().got],["Avaliação",g.name+" ("+g.v+")"],["Dias estudados",s.y+" de "+s.n],["Constância",s.p+"%"],["Tempo total",hm(mins())],["Aberturas",S.meta.opens],["Notas",items("n:").length],["Tarefas completas",t.done],["Pendentes",t.pend],["Pendentes hoje",t.hoje],["Perdidas",t.lost],...["k","g"].flatMap(x=>LV.map((l,i)=>[T[x]+" "+l,count(x,l)+"/"+TOT[x][i]])),["Palavras",count("w")+"/"+WORDS]];
 for(const k in T)if(want(k))out[T[k].slice(0,31)]=[["Item","Leitura","Significado","Exemplo","Nível","Status"],...all().filter(o=>o.t==k).map(o=>[o.f,o.r,o.m,o.e,o.l,known(o)?"Já sei":"Falta aprender"])];
-if(want("notes"))out["Anotações"]=[["Título","Texto"],...items("n:").map(n=>[n.title,n.text])];
+if(want("notes"))out["Anotações"]=[["Salva em","Título","Texto","Anexos"],...items("n:").map(n=>[quando(n),n.title,n.text,(n.files||[]).map(f=>f.name).join(", ")])];
 if(want("agenda"))out.Agenda=[["Data","Tarefa","Status"],...tasks().map(a=>[a.date,a.title,a.done?"Concluída":a.date<today()?"Perdida":"Pendente"])];return out}
 const lib=src=>new Promise((ok,no)=>{if(document.querySelector(`script[src="${src}"]`))return ok();const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=()=>{s.remove();no()};document.head.append(s)});
 const text=d=>Object.entries(d).map(([n,r])=>"== "+n+" ==\n"+r.map(x=>x.join(" | ")).join("\n")).join("\n\n");
@@ -217,7 +218,7 @@ if(has("grid"))grid=!grid;else if(has("map"))gmap=!gmap;else if(has("full")){ful
 else if(has("fd"))fd=d.fd;else if(has("fu"))fu=d.fu;else if(has("b"))mapOpen[d.b]=!mapOpen[d.b];else if(has("z"))zoom=Math.min(2,Math.max(.5,zoom+ +d.z));else if(has("o"))open=d.o;else if(has("close"))open=null;
 else if(has("all"))filtered(view).forEach(o=>sel.add(o.id));else if(has("none"))sel.clear();
 else if(has("copy")){if(sel.size)copy(all().filter(o=>sel.has(o.id)).map(o=>[o.f,o.r,o.m,o.e].join(";")).join("\n"))}
-else if(has("ns")){const title=$("nt").value.trim(),tx=$("nx").value;if(title||tx){note=note||"n:"+uid();set(note,{title,text:tx})}}
+else if(has("ns")){const title=$("nt").value.trim(),tx=$("nx").value;if(title||tx||anex.length){note=note||"n:"+uid();set(note,{title,text:tx,files:[...anex],date:Date.now()})}}
 else if(has("nn"))note=null;else if(has("ne"))note=d.ne;else if(has("del")){if(!confirm("Excluir?"))return e.stopPropagation();set(d.del,null);if(note==d.del)note=null}
 else if(has("am"))am+=+d.am;else if(has("ad"))day=d.ad;else if(has("as")){const title=$("at").value.trim();day=$("ad").value||day;if(title)set("a:"+uid(),{title,date:day,done:false})}
 else if(has("done"))set(d.done,{...DB[d.done].v,done:!DB[d.done].v.done});
@@ -268,6 +269,34 @@ render=function(){antesZ();const n=$("nav");n?.insertAdjacentHTML?.("beforeend",
 const cfg=V.cfg;
 V.cfg=()=>cfg()+`<div class="p"><h2>Fundo</h2><div class="row">${Object.entries(FUNDOS).map(([k,n])=>`<button data-fundo="${k}" aria-pressed="${pref("fundo","desenhos")==k}">${n}</button>`).join("")}</div></div>`;
 document.addEventListener("click",e=>{const d=e.target.closest("button")?.dataset;if(d?.fundo)keep("fundo",d.fundo);music(true)},true);
+let anex=[];const mem={};
+const idb=(modo,fn)=>new Promise((ok,no)=>{if(!window.indexedDB)return ok(null);const r=indexedDB.open("dojo-anexos",1);r.onupgradeneeded=()=>r.result.createObjectStore("a");r.onerror=no;r.onsuccess=()=>{const t=r.result.transaction("a",modo),q=fn(t.objectStore("a"));t.oncomplete=()=>ok(q.result);t.onerror=no}});
+const pend=()=>JSON.parse(ls("pend")||"[]");
+async function guarda(id,url){mem[id]=url;await idb("readwrite",s=>s.put(url,id));keep("pend",JSON.stringify([...pend(),id]));envia()}
+let enviando=false;
+async function envia(){if(enviando||!ls("token")||!ls("gist"))return;enviando=true;try{for(const id of pend()){const url=mem[id]||await idb("readonly",s=>s.get(id));if(url)await gh("/gists/"+ls("gist"),{method:"PATCH",body:JSON.stringify({files:{["f_"+id]:{content:url}}})});keep("pend",JSON.stringify(pend().filter(x=>x!=id)))}}catch(e){status="Anexo salvo só neste aparelho por enquanto."}enviando=false}
+async function le(id){let url=mem[id]||await idb("readonly",s=>s.get(id));if(!url&&ls("gist")){const f=(await gh("/gists/"+ls("gist"))).files["f_"+id];if(f){url=f.truncated?await(await fetch(f.raw_url)).text():f.content;await idb("readwrite",s=>s.put(url,id))}}if(!url)throw Error("sem arquivo");return mem[id]=url}
+const lerURL=f=>new Promise((ok,no)=>{const r=new FileReader;r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(f)});
+const imagem=src=>new Promise((ok,no)=>{const i=new Image;i.onload=()=>ok(i);i.onerror=no;i.src=src});
+async function anexa(f){let url=await lerURL(f),type=f.type||"application/octet-stream",name=f.name;
+if(/^image\/(jpe?g|png|webp|heic)/.test(type)){const i=await imagem(url),k=Math.min(1,1400/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=i.width*k;c.height=i.height*k;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(i,0,0,c.width,c.height);url=c.toDataURL("image/jpeg",.8);type="image/jpeg";name=name.replace(/\.\w+$/,"")+".jpg"}
+if(url.length>950000)return alert(f.name+": arquivo grande demais. O limite é de cerca de 700 KB (fotos são reduzidas sozinhas).");
+const id=uid();await guarda(id,url);anex.push({id,name,type});lista()}
+const chips=a=>a.map(f=>`<button data-ver="${f.id}">📎 ${esc(f.name)}</button>`).join("");
+function lista(){const e=$("an");if(e)e.innerHTML=anex.map(f=>`<button data-ver="${f.id}">📎 ${esc(f.name)}</button><button data-tira="${f.id}" aria-label="Remover anexo">✕</button>`).join("")}
+const quando=x=>new Date(x.date||DB[x.key].t).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"});
+V.notes=()=>{const n=note&&DB[note]?.v||{title:"",text:""};setTimeout(lista);return`<div class="p"><h2>${note?"Editar nota":"Nova nota"}</h2><input id="nt" placeholder="Título" value="${esc(n.title)}" style="width:100%"><textarea id="nx" rows="8" style="width:100%">${esc(n.text)}</textarea><p>Anexar fotos ou arquivos<br><input id="af" type="file" multiple></p><div class="row" id="an"></div><div class="row"><button data-ns>Salvar nota</button><button data-nn>Nova em branco</button></div></div>${file?`<div class="p row"><span>${msg}</span><button data-dl>Baixar</button><button data-share>Compartilhar</button></div>`:""}${items("n:").sort((a,b)=>(b.date||0)-(a.date||0)).map(x=>`<details class="p it"><summary>${esc(x.title||"Sem título")} <small class="mu">${quando(x)}</small></summary><p style="white-space:pre-wrap">${esc(x.text)}</p><div class="row">${chips(x.files||[])}</div><div class="row"><button data-ne="${x.key}">Editar</button><button data-exn="txt${x.key}">Exportar TXT</button><button data-exn="pdf${x.key}">Exportar PDF</button><button data-del="${x.key}">Excluir</button></div></details>`).join("")}`};
+async function pdfFile(texto,fotos,name){await lib("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js");const pdf=new jspdf.jsPDF({unit:"px",format:[600,850]}),c=document.createElement("canvas");c.width=1200;c.height=1700;const x=c.getContext("2d"),lines=[];x.font="24px sans-serif";
+for(const l of texto.split("\n")){let cur="";for(const ch of l){if(x.measureText(cur+ch).width>1100){lines.push(cur);cur=""}cur+=ch}lines.push(cur)}
+for(let i=0;i<lines.length;i+=48){x.fillStyle="#fff";x.fillRect(0,0,1200,1700);x.fillStyle="#012";x.font="24px sans-serif";lines.slice(i,i+48).forEach((l,j)=>x.fillText(l,50,70+j*33));if(i)pdf.addPage([600,850]);pdf.addImage(c.toDataURL("image/jpeg",.85),"JPEG",0,0,600,850)}
+for(const u of fotos){const i=await imagem(u),k=Math.min(560/i.width,810/i.height);pdf.addPage([600,850]);pdf.addImage(u,"JPEG",20,20,i.width*k,i.height*k)}
+return new File([pdf.output("blob")],name,{type:"application/pdf"})}
+async function exportaNota(tipo,key){const n=DB[key].v,fs=n.files||[],nome=(n.title||"nota").replace(/[\\/:*?"<>|]/g,"-").slice(0,40)+"."+tipo,texto=[n.title||"Sem título","Salva em "+quando({...n,key}),"",n.text,fs.length?"\nAnexos: "+fs.map(f=>f.name).join(", "):""].join("\n");file=null;try{
+if(tipo=="txt")file=new File([texto],nome,{type:"text/plain"});else{const fotos=[];for(const f of fs)if(f.type=="image/jpeg")fotos.push(await le(f.id));file=await pdfFile(texto,fotos,nome)}msg="Arquivo pronto: "+esc(nome)}catch(e){alert("Não consegui gerar. O PDF precisa de internet.")}render();window.scrollTo?.(0,0)}
+async function ver(id){const f=[...anex,...items("n:").flatMap(n=>n.files||[])].find(x=>x.id==id);try{const url=await le(id),box=$("fx");box.innerHTML=`<div class="p" style="text-align:center">${f.type.startsWith("image/")?`<img src="${url}" alt="" style="max-width:100%;max-height:65vh">`:""}<p>${esc(f.name)}</p><a href="${url}" download="${esc(f.name)}" style="color:var(--cy)">Baixar anexo</a><p class="mu">Toque para fechar</p></div>`;box.className="on";box.onclick=()=>box.className=""}catch(e){alert("Anexo ainda não disponível. Sincronize no aparelho onde ele foi criado.")}}
+document.addEventListener("change",e=>{if(e.target.id!="af")return;(async()=>{for(const f of e.target.files)await anexa(f).catch(()=>alert("Não consegui anexar "+f.name));e.target.value=""})()});
+document.addEventListener("click",e=>{const d=e.target.closest("button")?.dataset;if(!d)return;if(d.ne){anex=[...(DB[d.ne].v.files||[])];file=null}else if("nn"in d)anex=[];else if(d.tira){anex=anex.filter(f=>f.id!=d.tira);lista()}else if(d.ver)ver(d.ver);else if(d.exn)exportaNota(d.exn.slice(0,3),d.exn.slice(3));else if(d.go){anex=[];note=null;file=null}},true);
+setInterval(envia,30000);
 build();ready=true;status="";set("o:"+DEV,(DB["o:"+DEV]?.v||0)+1);render();sync();
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync()});
 if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js");
