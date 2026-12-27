@@ -78,7 +78,8 @@ sync(){return`<div class="p"><h2>Sincronizar aparelhos</h2><p>Cole o mesmo token
 add(){const o=editing||{t:"k",l:"N5",f:"",r:"",m:"",e:""},opt=(a,v)=>a.map(([k,n])=>`<option value="${k}" ${k==v?"selected":""}>${n}</option>`).join("");
 const inp=(id,l,v)=>`<p>${l}<br><input id="${id}" value="${esc(v)}" style="width:100%"></p>`;
 return`<div class="p"><h2>${editing?"Editar item":"Cadastrar item"}</h2><div class="row"><select id="ft">${opt(Object.entries(T),o.t)}</select><select id="fl">${opt(LV.map(l=>[l,l]),o.l)}</select></div>${inp("ff","Kanji, palavra ou estrutura",o.f)}${inp("fr","Leituras",o.r)}${inp("fm","Significado ou explicação",o.m)}${inp("fe","Exemplos",o.e)}<button data-a="one">Salvar item</button></div>
-<div class="p"><h2>Importar vários</h2><p class="mu">Uma linha por item: frente;leitura;significado;exemplo. Usa o tipo e o nível escolhidos acima.</p><textarea id="bulk" rows="6" style="width:100%"></textarea><button data-a="bulk">Importar linhas</button></div>`}};
+<div class="p"><h2>Importar vários</h2><p class="mu">Uma linha por item: frente;leitura;significado;exemplo. Usa o tipo e o nível escolhidos acima.</p><textarea id="bulk" rows="6" style="width:100%"></textarea><button data-a="bulk">Importar linhas</button></div>
+<div class="p"><h2>Limpeza</h2><button data-a="dedupe">Remover repetidos</button></div>`}};
 function list(t){return`<div class="row"><input id="q" type="search" placeholder="Buscar" value="${esc(q)}"><select id="lv"><option value="">Todos os níveis</option>${LV.map(l=>`<option ${l==lv?"selected":""}>${l}</option>`).join("")}</select><select id="st"><option value="">Todos</option><option value="0" ${st=="0"?"selected":""}>Falta aprender</option><option value="1" ${st=="1"?"selected":""}>Já sei</option></select></div><div id="ls">${rows(t)}</div>`}
 function rows(t){const a=all().filter(o=>o.t==t&&(!lv||o.l==lv)&&(st===""||+!!known(o)==st)&&[o.f,o.r,o.m,o.e].join(" ").toLowerCase().includes(q.toLowerCase()));
 return`<p class="mu">${a.length} itens</p>`+a.slice(0,lim).map(o=>`<details class="p it"><summary>${esc(o.f)} ${known(o)?"✓":""} <small class="mu">${esc(o.l)}</small></summary><p class="mu">${esc(o.r)}</p><p>${esc(o.m)}</p><p>${esc(o.e)}</p><div class="row"><button data-k="${esc(o.id)}">${known(o)?"Marcar como falta aprender":"Marcar como já sei"}</button><button data-e="${esc(o.id)}">Editar</button>${custom[o.id]?`<button data-d="${esc(o.id)}">${BASE[o.id]?"Restaurar original":"Excluir"}</button>`:""}</div></details>`).join("")+(a.length>lim?`<button data-a="more">Mostrar mais</button>`:"")}
@@ -88,6 +89,8 @@ function tick(){if(!$("clock"))return;$("clock").textContent=new Date().toLocale
 setInterval(tick,1000);
 function addMin(m){const k="m:"+today()+":"+DEV;set(k,(DB[k]?.v||0)+m);set("d:"+today(),1)}
 const put=o=>set("c:"+o.id,o);
+const sig=o=>o.t+"|"+String(o.f).normalize("NFKC").trim();
+function dedupe(){const seen={};let n=0;for(const o of all().sort((a,b)=>!!BASE[b.id]-!!BASE[a.id])){const s=sig(o),first=seen[s];if(!first){seen[s]=o;continue}if(BASE[o.id])continue;if(known(o)&&!known(first))set("k:"+first.id,1);set("c:"+o.id,null);n++}return n}
 document.addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
 if(d.go){view=d.go;editing=null;q=lv=st="";lim=60;return render()}
 if(d.m){month+=+d.m;return render()}
@@ -98,12 +101,13 @@ if(d.k){const o=all().find(o=>o.id==d.k);set("k:"+o.id,known(o)?0:1)}
 if(d.d)set("c:"+d.d,null);
 if(d.a=="connect"){const t=$("tk").value.trim();if(t){keep("token",t);keep("gist","");status="Conectando…";sync()}}
 if(d.a=="now")sync();
+if(d.a=="dedupe")status=dedupe()+" repetido(s) removido(s).";
 if(d.day){set("d:"+d.day,S.days[d.day]?.s?0:1)}
 if(d.a=="timer"){if(S.timer.start){addMin(Math.round((Date.now()-S.timer.start)/6e4));set("timer",{start:0})}else set("timer",{start:Date.now()})}
 if(d.a=="man"){const m=+$("man").value;if(m>0)addMin(m)}
 if(d.a=="one"||d.a=="bulk"){const t=$("ft").value,l=$("fl").value,mk=(a,i)=>({id:"u"+Date.now().toString(36)+i,t,l,f:a[0]?.trim(),r:a[1]||"",m:a[2]||"",e:a.slice(3).join(";"),k:0,imp:3});
 const items=d.a=="one"?[{...mk([$("ff").value,$("fr").value,$("fm").value,$("fe").value],0),...(editing?{id:editing.id,k:editing.k,imp:editing.imp}:{})}]:$("bulk").value.split("\n").map((x,i)=>mk(x.split(";"),i));
-const ok=items.filter(o=>o.f);if(!ok.length){status="Preencha pelo menos o primeiro campo.";return render()}ok.forEach(put);editing=null;view=t;q=lv=st="";status=ok.length+" item(ns) salvo(s)."}
+const ok=items.filter(o=>o.f);if(!ok.length){status="Preencha pelo menos o primeiro campo.";return render()}const have=new Set(all().filter(o=>o.id!=editing?.id).map(sig));const fresh=ok.filter(o=>!have.has(sig(o))&&have.add(sig(o)));fresh.forEach(put);editing=null;view=t;q=lv=st="";status=fresh.length+" item(ns) salvo(s), "+(ok.length-fresh.length)+" repetido(s) ignorado(s)."}
 render()});
 document.addEventListener("input",e=>{const i=e.target.id;if(i=="q")q=e.target.value;else if(i=="lv")lv=e.target.value;else if(i=="st")st=e.target.value;else return;$("ls").innerHTML=rows(view)});
 const busy=()=>view=="add"||document.activeElement?.id=="q";
