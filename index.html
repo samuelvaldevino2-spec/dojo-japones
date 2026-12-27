@@ -59,6 +59,8 @@ body.home nav{display:flex}body.home nav>button,body.home nav>span{visibility:hi
 body.grade{background-image:linear-gradient(var(--ln) 1px,transparent 1px),linear-gradient(90deg,var(--ln) 1px,transparent 1px);background-size:100% 34px,34px 100%;background-blend-mode:normal}
 #fx.on{pointer-events:auto;cursor:pointer;background:color-mix(in srgb,var(--bg) 85%,transparent);animation:none}#fx.on>*{overflow:auto;animation:boot .45s,glow 2s ease-in-out infinite alternate}@keyframes glow{to{box-shadow:0 0 70px var(--cy),0 0 160px var(--ln)}}
 main,body.full main{width:100%;max-width:900px;margin-left:auto;margin-right:auto}
+*{scrollbar-width:thin;scrollbar-color:var(--ln) transparent}
+@supports not (scrollbar-color:red blue){::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--ln);border-radius:8px}::-webkit-scrollbar-thumb:hover{background:var(--cy)}}
 </style></head><body>
 <svg id="holo" viewBox="0 0 400 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
 <g transform="translate(15,90)"><path d="M0 12Q55 28 110 12M5 26H105M22 20V110M88 20V110M55 24V42M10 42H100"/><text x="35" y="126" fill="#63e6ff" stroke="none" font-size="11">鳥居</text></g>
