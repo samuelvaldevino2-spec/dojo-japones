@@ -62,6 +62,8 @@ main,body.full main{width:100%;max-width:900px;margin-left:auto;margin-right:aut
 *{scrollbar-width:thin;scrollbar-color:var(--ln) transparent}
 @supports not (scrollbar-color:red blue){::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--ln);border-radius:8px}::-webkit-scrollbar-thumb:hover{background:var(--cy)}}
 .raw{text-transform:none}.raw h2{text-transform:uppercase}rt{font-size:.5em;color:var(--mu)}
+.relogio{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:4px;white-space:nowrap}.relogio button{border:1px solid var(--ln);background:transparent;padding:4px 8px;font-variant-numeric:tabular-nums}body.home nav>.relogio button{visibility:visible}nav.crono>span{display:none}
+@media(max-width:420px){nav.crono>button{padding:6px}nav.crono .sws button{padding:4px 6px}.relogio button{padding:3px 5px;font-size:11px}}
 </style></head><body>
 <svg id="holo" viewBox="0 0 400 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
 <g transform="translate(15,90)"><path d="M0 12Q55 28 110 12M5 26H105M22 20V110M88 20V110M55 24V42M10 42H100"/><text x="35" y="126" fill="#63e6ff" stroke="none" font-size="11">鳥居</text></g>
@@ -109,7 +111,7 @@ return`<div class="g">${card(s.y+"/"+s.n,"dias estudados",s.c)}${card(s.p+"%","m
 <div class="p"><h2>Kanji</h2>${LV.map((l,i)=>bar(l,count("k",l),TOT.k[i])).join("")}<h2>Gramática</h2>${LV.map((l,i)=>bar(l,count("g",l),TOT.g[i])).join("")}<h2>Vocabulário e kana</h2>${bar("Palavras (referência Kotodama)",count("w"),WORDS)}${bar("Kana",count("h"),92)}</div>
 <div class="p"><h2>Próximos passos</h2>${next.map(o=>`<p><b>${esc(o.f)}</b>: ${esc(o.m)}</p>`).join("")||"Gramática N5 completa."}<p class="mu">Nível: um nível conta quando a média entre kanji e gramática dele chega a 70%. É uma estimativa do app, não uma nota do JLPT.</p></div>`},
 study(){const s=stats(),base=new Date();base.setDate(1);base.setMonth(base.getMonth()+month);const y=base.getFullYear(),mo=base.getMonth();let c="<span></span>".repeat(base.getDay());for(let d=1;d<=new Date(y,mo+1,0).getDate();d++){const k=iso(new Date(y,mo,d,12)),on=S.days[k]?.s;c+=`<button data-day="${k}" aria-pressed="${!!on}" ${k<START||k>today()?"disabled style='opacity:.3'":""}>${d}</button>`}
-return`<div class="p"><div class="big" id="clock"></div><div class="big" id="sw"></div><div class="row"><button data-a="timer">${S.timer.start?"Parar e salvar":"Iniciar estudo"}</button><input id="man" type="number" min="1" placeholder="minutos" style="width:110px"><button data-a="man">Somar a hoje</button></div></div>
+return`<div class="p"><div class="big" id="clock"></div><div class="big" id="sw"></div><div class="row"><button data-a="timer">${ativo()?"Parar e salvar":"Iniciar estudo"}</button>${ativo()?`<button data-tm="pausa">${S.timer.start?"Pausar":"Retomar"}</button><button data-tm="descartar">Descartar</button>`:""}<input id="man" type="number" min="1" placeholder="minutos" style="width:110px"><button data-a="man">Somar a hoje</button></div></div>
 <div class="p"><div class="row"><button data-m="-1">Anterior</button><b>${base.toLocaleDateString("pt-BR",{month:"long",year:"numeric"})}</b><button data-m="1">Próximo</button></div><div class="cal">${c}</div><p style="color:${s.c}">${s.y} de ${s.n} dias (${s.p}%).</p><p class="mu">Dia sem marca conta como não estudado. Toque no dia para alterar.</p></div>`},
 sync(){return`<div class="p"><h2>Sincronizar aparelhos</h2><p>Cole o mesmo token do GitHub (somente a permissão gist) em cada aparelho.</p><p><input id="tk" type="password" placeholder="ghp_…" style="width:100%"></p><div class="row"><button data-a="connect">Conectar</button><button data-a="now">Sincronizar agora</button></div><p class="mu" id="when">${last}</p></div>`},
 add(){const o=editing||{t:"k",l:"N5",f:"",r:"",m:"",e:""},opt=(a,v)=>a.map(([k,n])=>`<option value="${k}" ${k==v?"selected":""}>${n}</option>`).join("");
@@ -122,7 +124,7 @@ function rows(t){const a=all().filter(o=>o.t==t&&(!lv||o.l==lv)&&(st===""||+!!kn
 return`<p class="mu">${a.length} itens</p>`+a.slice(0,lim).map(o=>`<details class="p it"><summary>${esc(o.f)} ${known(o)?"✓":""} <small class="mu">${esc(o.l)}</small></summary><p class="mu">${esc(o.r)}</p><p>${esc(o.m)}</p><p>${esc(o.e)}</p><div class="row"><button data-k="${esc(o.id)}">${known(o)?"Marcar como falta aprender":"Marcar como já sei"}</button><button data-e="${esc(o.id)}">Editar</button>${custom[o.id]?`<button data-d="${esc(o.id)}">${BASE[o.id]?"Restaurar original":"Excluir"}</button>`:""}</div></details>`).join("")+(a.length>lim?`<button data-a="more">Mostrar mais</button>`:"")}
 const NAV={home:"Início",dash:"Painel",...T,study:"Estudo",add:"+ Novo",sync:"Sincronizar"};
 function render(){$("nav").innerHTML=Object.entries(NAV).map(([k,n])=>`<button data-go="${k}" aria-pressed="${k==view}">${n}</button>`).join("");$("m").innerHTML=(status?`<p class="mu">${status}</p>`:"")+(T[view]?list(view):V[view]());tick()}
-function tick(){if(!$("clock"))return;$("clock").textContent=new Date().toLocaleTimeString("pt-BR");const s=S.timer.start?Math.floor((Date.now()-S.timer.start)/1000):0;$("sw").textContent=[s/3600,s/60%60,s%60].map(v=>String(Math.floor(v)).padStart(2,"0")).join(":")}
+function tick(){const t=hms(corrido()),n=$("navsw");if(n)n.textContent=t;if(!$("clock"))return;$("clock").textContent=new Date().toLocaleTimeString("pt-BR");$("sw").textContent=t}
 setInterval(tick,1000);
 function addMin(m){const k="m:"+today()+":"+DEV;set(k,(DB[k]?.v||0)+m);set("d:"+today(),1)}
 const put=o=>set("c:"+o.id,o);
@@ -145,7 +147,7 @@ if(d.a=="move")status=moveWords();
 if(d.a=="reset")status=reset();
 if(d.a=="dedupe")status=dedupe()+" repetido(s) removido(s).";
 if(d.day){set("d:"+d.day,S.days[d.day]?.s?0:1)}
-if(d.a=="timer"){if(S.timer.start){addMin(Math.round((Date.now()-S.timer.start)/6e4));set("timer",{start:0})}else set("timer",{start:Date.now()})}
+if(d.a=="timer"){if(ativo()){const m=Math.round(corrido()/6e4);if(m>0)addMin(m);set("timer",{start:0})}else set("timer",{start:Date.now()})}
 if(d.a=="man"){const m=+$("man").value;if(m>0)addMin(m)}
 if(d.a=="one"||d.a=="bulk"){const t=$("ft").value,l=$("fl").value,mk=(a,i)=>({id:"u"+Date.now().toString(36)+i,t,l,f:a[0]?.trim(),r:a[1]||"",m:a[2]||"",e:a.slice(3).join(";"),k:0,imp:3});
 const items=d.a=="one"?[{...mk([$("ff").value,$("fr").value,$("fm").value,$("fe").value],0),...(editing?{id:editing.id,k:editing.k,imp:editing.imp}:{})}]:$("bulk").value.split("\n").map((x,i)=>mk(x.split(";"),i));
@@ -327,6 +329,18 @@ leitura=`<p style="font-size:20px">${ws.map(w=>esc(w.r||w.s)).join("")}</p><p cl
 document.addEventListener("click",e=>{const d=e.target.closest("button")?.dataset;if(!d)return;if("tr"in d)traduz();else if("ler"in d)ler();else if("inv"in d){const a=$("tde").value;rasc.tde=$("tpara").value;rasc.tpara=a;$("tde").value=rasc.tde;$("tpara").value=a}else if("limpat"in d){tsaida=leitura="";limpa("tin");$("tin").value=""}},true);
 const antesR=render;
 render=function(){antesR();for(const id of CAMPOS){const k=chave(id);if(k in rasc){const el=$(id);if(el)el.value=rasc[k]}}if(view=="notes"){rasc._note=note;rasc._anex=anex;keep("rasc",JSON.stringify(rasc))}};
+const ativo=()=>!!(S.timer.start||S.timer.acc||S.timer.p);
+const corrido=()=>(S.timer.acc||0)+(S.timer.start?Date.now()-S.timer.start:0);
+const hms=ms=>{const s=Math.floor(ms/1000);return[s/3600,s/60%60,s%60].map(v=>String(Math.floor(v)).padStart(2,"0")).join(":")};
+const botaoPausa=()=>`<button data-tm="pausa" aria-label="${S.timer.start?"Pausar":"Retomar"}">${S.timer.start?"❚❚":"▶"}</button>`;
+const tempos=()=>{const a=Object.entries(S.days).filter(([,d])=>d.m>0).sort().reverse().slice(0,30);return`<div class="p"><h2>Tempo registrado</h2>${a.map(([k,d])=>`<div class="row"><span>${k.split("-").reverse().join("/")}: ${hm(d.m)}</span><button data-tm="${k}">Excluir</button></div>`).join("")||"<p class='mu'>Nenhum tempo salvo ainda.</p>"}</div>`};
+const estudoAntes=V.study;V.study=()=>estudoAntes()+tempos();
+document.addEventListener("click",e=>{const d=e.target.closest("button")?.dataset;if(!d?.tm||!ready)return;
+if(d.tm=="pausa")set("timer",S.timer.start?{start:0,acc:corrido(),p:1}:{start:Date.now(),acc:S.timer.acc||0});
+else if(d.tm=="descartar"){if(confirm("Descartar esta sessão sem salvar?"))set("timer",{start:0})}
+else if(confirm("Excluir o tempo salvo em "+d.tm.split("-").reverse().join("/")+"?"))for(const k of Object.keys(DB))if(k.startsWith("m:"+d.tm+":"))set(k,0)},true);
+const antesT=render;
+render=function(){antesT();const n=$("nav");n?.classList.toggle("crono",ativo());if(ativo())n?.insertAdjacentHTML?.("beforeend",`<div class="relogio"><button data-go="study" id="navsw">${hms(corrido())}</button>${botaoPausa()}</div>`)};
 build();ready=true;status="";set("o:"+DEV,(DB["o:"+DEV]?.v||0)+1);render();sync();
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync()});
 if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js");
