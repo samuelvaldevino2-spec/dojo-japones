@@ -88,6 +88,10 @@ input[type=file]::file-selector-button:hover{box-shadow:0 0 14px var(--cy)}
 .p.pop{z-index:15}
 .p.conversa::before,.p.conversa::after{display:none}.conversa ruby rt{font-size:.6em;color:var(--mu)}.conversa .fala{line-height:2.1}.conversa hr{border:0;border-top:1px solid var(--ln)}
 .carta{font-size:clamp(26px,7vw,44px);margin:10px 0}.row.c{justify-content:center}img[data-img]{max-width:100%;max-height:240px;border-radius:14px}input[type=range]{accent-color:var(--cy)}label.row input{width:16px;height:16px}
+body input[type=checkbox]:checked,body.vazado input[type=checkbox]:checked{background:var(--cy)!important;box-shadow:0 0 10px var(--cy),inset 0 0 0 3px var(--bg)}
+.planilha{overflow:auto;max-height:60vh;border:1px solid var(--ln);border-radius:12px}.planilha table{border-collapse:collapse;width:100%;font-size:13px;text-transform:none;font-variant-numeric:tabular-nums}
+.planilha th,.planilha td{border-right:1px solid var(--ln);border-bottom:1px solid var(--ln);padding:7px 10px;text-align:left;white-space:nowrap}.planilha th{position:sticky;top:0;background:var(--bg);padding:0;z-index:1}.planilha th button{border:0;border-radius:0;width:100%;text-align:left;background:transparent!important}.planilha thead th:not(:has(button)){padding:7px 10px;color:var(--cy)}.planilha tbody tr:hover{background:var(--brilho)}
+button.grupo_{display:block;text-align:left;border-radius:16px;margin:0}button.grupo_[aria-pressed=true]{background:var(--brilho)!important;color:var(--cy);box-shadow:0 0 18px var(--cy)}
 </style></head><body>
 <svg id="holo" viewBox="0 0 400 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
 <g transform="translate(15,90)"><path d="M0 12Q55 28 110 12M5 26H105M22 20V110M88 20V110M55 24V42M10 42H100"/><text x="35" y="126" fill="#63e6ff" stroke="none" font-size="11">鳥居</text></g>
@@ -627,6 +631,39 @@ document.addEventListener("change",e=>{if(e.target.id!="ab")return;const b=DB[e.
 document.addEventListener("click",e=>{const d=e.target.closest("button")?.dataset;if(!d)return;
 if(d.carta){e.stopPropagation();abreCarta([d.carta])}else if("cartas"in d){e.stopPropagation();if(sel.size)abreCarta([...sel]);else alert("Selecione itens primeiro.")}else if("poe"in d&&ready){e.stopPropagation();poe()}},true);
 const listaC=list;list=t=>`<div class="row"><button data-cartas>+ Cartas dos selecionados</button></div>`+listaC(t);
+/* formulário do gerador que não se apaga */
+let ger={gb:"",gn:"",gt:"w",gl:"",gs:"",gq:"50",t_jp:true,t_pt:false,t_ouvir:false,t_lacuna:false};
+const guardaGer=e=>{const i=e.target.id;if(i in ger)ger[i]=e.target.type=="checkbox"?e.target.checked:e.target.value};
+document.addEventListener("input",guardaGer,true);document.addEventListener("change",guardaGer,true);
+const gerarAntes=telaGerar;telaGerar=()=>{setTimeout(restauraGer);return gerarAntes()};
+function restauraGer(){for(const[i,v]of Object.entries(ger)){const e=$(i);if(!e)continue;if(e.type=="checkbox")e.checked=v;else e.value=v}}
+gera=function(){const tipos=Object.keys(TIPOS).filter(k=>ger["t_"+k]);if(!tipos.length)return aviso_="Marque pelo menos um tipo de carta (bolinha preenchida).";
+try{const s=ger.gs,fonte=sel.size?all().filter(o=>sel.has(o.id)):all().filter(o=>o.t==ger.gt&&(!ger.gl||o.l==ger.gl)&&(s===""||+!!known(o)==+s));
+const jaTem=new Set(ger.gb?cartas(ger.gb).map(c=>c.src+c.tipo):[]),planos=[];let usados=0;
+for(const o of fonte){if(usados>=(+ger.gq||50))break;const[jp]=frase(o.e),f=tipos.filter(k=>!jaTem.has(o.id+k)&&(k!="lacuna"||jp.includes(o.f)));if(!f.length)continue;usados++;for(const k of f)planos.push([o.id,k])}
+if(!planos.length)return aviso_="Nenhuma carta nova: confira os filtros, ou essas cartas já existem no baralho.";
+const d=cria(ger.gb,ger.gn.trim());lote(planos.map(([src,tipo],i)=>["cd:"+uid()+i.toString(36),{deck:d,src,tipo}]));ger.gb=d;ger.gn="";aviso_=planos.length+" cartas criadas."}catch(e){aviso_="Erro ao gerar: "+e.message}};
+/* estatísticas em planilha */
+let F={g:null,min:0,max:10,base:"media",deck:"",q:"",col:4,dir:1};
+const COLS=["Palavra","Leitura","Tipo","Baralho","Média","Última","Erros","Próxima"];
+function linhas(){return notas().map(({c,m,s})=>{const x=campos(c);return{id:c.key,m,u:s.h.at(-1),v:[x.palavra,x.leitura,TIPOS[c.tipo],DB[c.deck]?.v?.nome||"",m,s.h.at(-1),s.erros,s.due],deck:c.deck}})}
+function filtradas(){const t=F.q.toLowerCase();return linhas().filter(r=>{const n=F.base=="media"?Math.round(r.m):r.u,g=F.g==null?null:GRUPO[F.g];return(!g||(r.m>=g[1]&&r.m<g[2]))&&n>=F.min&&n<=F.max&&(!F.deck||r.deck==F.deck)&&(!t||(r.v[0]+" "+r.v[1]).toLowerCase().includes(t))}).sort((a,b)=>{const x=a.v[F.col],y=b.v[F.col];return(typeof x=="number"?x-y:String(x).localeCompare(String(y),"ja"))*F.dir})}
+const data_=d=>d.slice(8)+"/"+d.slice(5,7);
+function corpoStats(){const r=filtradas();return`<p class="mu">${r.length} cartas</p><div class="planilha"><table><thead><tr>${COLS.map((n,i)=>`<th>${botao("ordem",n+(F.col==i?(F.dir>0?" ▲":" ▼"):""),i)}</th>`).join("")}</tr></thead><tbody>${r.slice(0,300).map(x=>`<tr>${x.v.map((v,i)=>i==4?`<td style="color:${GRUPO.find(g=>v>=g[1]&&v<g[2])[3]}">${v.toFixed(1).replace(".",",")}</td>`:i==7?`<td>${data_(v)}</td>`:`<td>${esc(v)}</td>`).join("")}</tr>`).join("")||`<tr><td colspan="8">Nenhuma carta com esses filtros.</td></tr>`}</tbody></table></div>`}
+telaStats=function(){const n=notas(),h=today(),marc=cartas().filter(c=>c.conferir);
+const prev=[...Array(7)].map((_,i)=>[mais(h,i),cartas().filter(c=>{const s=estado(c);return s&&(i?s.due==mais(h,i):s.due<=h)}).length]);
+const num=(id,l,v)=>`${l} <select id="${id}">${[...Array(11)].map((_,i)=>`<option ${i==v?"selected":""}>${i}</option>`).join("")}</select>`;
+return`<div class="row">${botao("inicio","Voltar")}${botao("estuda","Estudar as filtradas")}${botao("limpaf","Limpar filtros")}</div>
+<div class="g">${GRUPO.map(([g,a,b,cor],i)=>`<button class="p grupo_" data-an="grupo" data-id="${i}" aria-pressed="${F.g===i}"><span class="big" style="color:${cor}">${n.filter(x=>x.m>=a&&x.m<b).length}</span><br>${g}</button>`).join("")}</div>
+<div class="p"><div class="row">${num("fmin","Nota de",F.min)}${num("fmax","até",F.max)}<select id="fbase"><option value="media">Pela média (arredondada)</option><option value="ultima" ${F.base=="ultima"?"selected":""}>Pela última nota</option></select></div><div class="row"><select id="fdeck"><option value="">Todos os baralhos</option>${baralhos().map(b=>`<option value="${b.key}" ${F.deck==b.key?"selected":""}>${esc(b.nome)}</option>`).join("")}</select><input id="fq" placeholder="Buscar palavra" lang="ja" value="${esc(F.q)}"></div><div id="tab">${corpoStats()}</div></div>
+<div class="p"><h2>Próximos 7 dias</h2><div class="planilha"><table><thead><tr>${prev.map(([d])=>`<th>${data_(d)}</th>`).join("")}</tr></thead><tbody><tr>${prev.map(([,v])=>`<td>${v}</td>`).join("")}</tr></tbody></table></div></div>
+${marc.length?`<div class="p raw"><h2>Para conferir</h2>${marc.map(c=>`<div class="row">${esc(campos(c).palavra)} ${botao("edita","Editar",c.key)}</div>`).join("")}</div>`:""}`};
+document.addEventListener("change",e=>{const i=e.target.id,v=e.target.value;if(i=="fmin"){F.min=+v;F.max=Math.max(F.max,F.min)}else if(i=="fmax"){F.max=+v;F.min=Math.min(F.min,F.max)}else if(i=="fbase")F.base=v;else if(i=="fdeck")F.deck=v;else return;render()});
+const buscaT=e=>{if(e.target.id!="fq"||e.isComposing)return;F.q=e.target.value;$("tab").innerHTML=corpoStats()};
+document.addEventListener("input",buscaT);document.addEventListener("compositionend",buscaT);
+const acaoAntes=acao;acao=async function(a,id){
+if(a=="grupo")F.g=F.g===+id?null:+id;else if(a=="ordem"){F.dir=F.col==+id?-F.dir:1;F.col=+id}else if(a=="limpaf")F={...F,g:null,min:0,max:10,deck:"",q:""};
+else if(a=="estuda"){const ids=filtradas().slice(0,50).map(r=>r.id);if(!ids.length)return;comeca(ids,0)}else return acaoAntes(a,id);render()};
 build();ready=true;status="";set("o:"+DEV,(DB["o:"+DEV]?.v||0)+1);render();sync();
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync()});
 if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js");
